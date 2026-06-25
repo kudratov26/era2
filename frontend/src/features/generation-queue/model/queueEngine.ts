@@ -1,17 +1,8 @@
 import type { Generation, GenType } from "@/entities/generation";
+import type { Task, TaskStatus } from "@/entities/generation-task";
 import { SortType } from "./queueReducer";
 
-export type TaskStatus = "queued" | "running" | "done" | "failed" | "canceled";
-
-export interface Task extends Generation {
-  status: TaskStatus;
-  progress: number;
-  error?: string;
-  position?: number;
-  queuePosition?: number | null;
-  startedAt?: Date | null;
-  completedAt?: Date | null;
-}
+export type { Task, TaskStatus };
 
 export type QueueAction =
   | { type: "SET_TASK"; tasks: Task[] }
@@ -80,6 +71,7 @@ export class QueueEngine {
   private dispatch: (action: QueueAction) => void;
   private timers: Map<string, NodeJS.Timeout> = new Map();
   private isRunning = false;
+  private taskFailureMap: Map<string, boolean> = new Map();
 
   constructor(dispatch: (action: QueueAction) => void) {
     this.dispatch = dispatch;
@@ -114,6 +106,10 @@ export class QueueEngine {
     this.timers.clear();
   }
 
+  private clearFailureMap(taskId: string) {
+    this.taskFailureMap.delete(taskId);
+  }
+
   private clearTimer(taskId: string) {
     const timer = this.timers.get(taskId);
     if (timer) {
@@ -137,6 +133,8 @@ export class QueueEngine {
   }
 
   private startTask(task: Task) {
+    // Determine if this task should fail (15% chance per task, not per tick)
+    this.taskFailureMap.set(task.id, Math.random() < 0.15);
     this.dispatch({ type: "START_TASK", taskId: task.id });
     this.runTaskProgress(task);
   }
@@ -154,14 +152,17 @@ export class QueueEngine {
       const newProgress = Math.min(Math.round(currentProgress + progressStep), 100);
 
 
-      if (shouldFail() && newProgress < 100) {
+      // Check if this task was marked to fail at start (15% chance per task)
+      if (this.taskFailureMap.get(task.id) && newProgress < 100) {
         this.clearTimer(task.id);
+        this.clearFailureMap(task.id);
         this.dispatch({ type: "FAIL_TASK", taskId: task.id, error: getRandomError() });
         return;
       }
 
       if (newProgress >= 100) {
         this.clearTimer(task.id);
+        this.clearFailureMap(task.id);
         this.dispatch({ type: "COMPLETE_TASK", taskId: task.id });
         return;
       }

@@ -2,7 +2,7 @@ import { X, MoreHorizontal, Download, RefreshCw, ExternalLink } from "lucide-rea
 import { useQueue } from "../model/useQueue";
 import { ModelGlyph } from "@/shared/ui/era/ModelGlyph";
 import { cn } from "@/shared/lib/utils";
-import type { Task } from "../model/queueEngine";
+import type { Task } from "@/entities/generation-task";
 import { Button } from "@/shared/ui/button";
 import {
   DropdownMenu,
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
 import { STATUS_CONFIG, TYPE_DURATION_MS, typeIcons } from "../model/constants";
+import { formatEta, formatElapsedTime, formatCredits } from "../lib/formatEta";
 
 interface TaskRowProps {
   task: Task;
@@ -48,43 +49,27 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
           </span>
           <span className="text-[12px] text-muted-foreground">·</span>
           <p className="text-xs tabular-nums text-muted-foreground">
-            {task.status === "running" && (() => {
-              const remainingSec = Math.round(
-                TYPE_DURATION_MS[task.type] * (1 - task.progress / 100) / 1000
-              );
-              const label = remainingSec >= 60
-                ? `${Math.floor(remainingSec / 60)} мин ${remainingSec % 60} сек`
-                : `~${remainingSec} сек`;
-              return (
-                <>
-                  <span>{label}</span>
-                  <span className="mx-1 text-xs">•</span>
-                  <span>{task.credits} cr</span>
-                </>
-              );
-            })()}
+            {task.status === "running" && (
+              <>
+                <span>{formatEta(task.progress, TYPE_DURATION_MS[task.type])}</span>
+                <span className="mx-1 text-xs">•</span>
+                <span>{formatCredits(task.credits)}</span>
+              </>
+            )}
             {task.status === "queued" && (
               <>
                 <span>позиция {queuePosition ?? '—'} в очереди</span>
                 <span className="mx-1 text-xs">•</span>
-                <span>{task.credits} cr</span>
+                <span>{formatCredits(task.credits)}</span>
               </>
             )}
-            {task.status === "done" && (() => {
-              const sec = task.startedAt && task.completedAt
-                ? Math.round((new Date(task.completedAt).getTime() - new Date(task.startedAt).getTime()) / 1000)
-                : null;
-              const label = sec !== null && sec >= 60
-                ? `${Math.floor(sec / 60)} мин ${sec % 60} сек`
-                : sec !== null ? `${sec} сек` : null;
-              return (
-                <>
-                  <span>{label ? `готово за ${label}` : 'готово'}</span>
-                  <span className="mx-1 text-xs">•</span>
-                  <span>{task.credits} cr</span>
-                </>
-              );
-            })()}
+            {task.status === "done" && (
+              <>
+                <span>{task.startedAt && task.completedAt ? `готово за ${formatElapsedTime(task.startedAt, task.completedAt)}` : 'готово'}</span>
+                <span className="mx-1 text-xs">•</span>
+                <span>{formatCredits(task.credits)}</span>
+              </>
+            )}
             {task.status === "failed" && (
               <span>{task.error ?? 'неизвестная ошибка'}</span>
             )}

@@ -2,7 +2,7 @@ import { createContext, useContext, useReducer, useEffect, useRef, ReactNode } f
 import type { Task, TaskStatus, QueueState } from "./queueEngine";
 import { queueReducer, SortType } from "./queueReducer";
 import { QueueEngine } from "./queueEngine";
-import { QUEUE_SEED_TASKS } from "@/entities/generation/model/queue-seed";
+import { QUEUE_SEED_TASKS } from "@/entities/generation-task";
 
 // Types
 interface QueueContextType extends QueueState {
@@ -28,6 +28,8 @@ function loadFromStorage(): Task[] | null {
     return parsed.map((task) => ({
       ...task,
       createdAt: new Date(task.createdAt),
+      startedAt: task.startedAt ? new Date(task.startedAt) : null,
+      completedAt: task.completedAt ? new Date(task.completedAt) : null,
       status: task.status === "running" ? "queued" : task.status,
       progress: task.status === "running" ? 0 : task.progress,
     }));
@@ -77,7 +79,7 @@ export function QueueProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     engineRef.current?.processQueueOnStateChange(state);
-  }, [state]);
+  }, [state.tasks]);
 
   useEffect(() => {
     if (state.tasks.length > 0) {

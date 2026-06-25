@@ -4,7 +4,7 @@ import { useQueueContext } from "../model/QueueProvider";
 import { ProgressBar } from "./ProgressBar";
 import { cn } from "@/shared/lib/utils";
 import { Loader2, ChevronRight, ArrowRight } from "lucide-react";
-import { TaskStatus } from "../model/queueEngine";
+import { TaskStatus } from "@/entities/generation-task";
 import { typeIcons } from "../model/constants";
 import { GenType } from "@/entities/generation";
 import Eclipse from "@/shared/ui/Eclipse";
@@ -102,7 +102,7 @@ export const StatusBar: React.FC = () => {
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 pb-3">
-              <Eclipse className="w-[18px] h-[18px]" />
+              <Eclipse className="w-5 h-5" />
               <div>
                 <h3 className="text-[13px] font-semibold text-foreground mb-px">
                   Генерация {typeText[task.type]}
