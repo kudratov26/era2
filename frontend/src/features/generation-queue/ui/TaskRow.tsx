@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { STATUS_CONFIG, TYPE_DURATION_MS, typeIcons } from "../model/constants";
 
 interface TaskRowProps {
   task: Task;
@@ -28,52 +29,12 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
   const handleDelete = onDelete || (() => contextDelete(task.id));
   const handleDownload = onDownload || (() => console.log('Download', task.id));
 
-  const getStatusInfo = () => {
-    switch (task.status) {
-      case "running":
-        return {
-          label: "Идёт",
-          color: "#FF7A3D",
-          showProgress: true,
-        };
-      case "queued":
-        return {
-          label: "В очереди",
-          color: "hsl(var(--muted-foreground))",
-          showProgress: false,
-        };
-      case "done":
-        return {
-          label: "Готово",
-          color: "#34D999",
-          showProgress: false,
-        };
-      case "failed":
-        return {
-          label: "Ошибка",
-          color: "#ef4444",
-          showProgress: false,
-        };
-      case "canceled":
-        return {
-          label: "Отменено",
-          color: "#5A504A",
-          showProgress: false,
-        };
-      default:
-        return {
-          label: "Неизвестно",
-          color: "hsl(var(--muted-foreground))",
-          showProgress: false,
-        };
-    }
-  };
-
-  const statusInfo = getStatusInfo();
   return (
-    <div className={`flex items-center mt-6 gap-4 px-4 py-[14px] rounded-[16px] bg-card border transition-colors hover:bg-[rgba(255,255,255,0.02)] ${task.status === "running" ? "border-primary/35" : "border-border"}`}>
+    <div className={`flex items-center gap-4 px-4 py-[14px] rounded-[16px] bg-card border transition-colors hover:bg-[rgba(255,255,255,0.02)] ${task.status === "running" ? "border-primary/35" : "border-border"}`}>
       {/* Icon */}
-      <ModelGlyph name={task.modelName} size={56} />
+      <div className="w-[56px] h-[56px] rounded-[12px] flex items-center justify-center bg-[linear-gradient(120deg,#3B1A0A_0%,#1A1614_100%)] text-[20px] text-[#FF7A3D]">
+        {typeIcons[task.type]}
+      </div>
 
       {/* Content */}
       <div className="flex-1 min-w-0 flex flex-col gap-[7px]">
@@ -86,15 +47,55 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
             {task.modelName}
           </span>
           <span className="text-[12px] text-muted-foreground">·</span>
-          <p className="text-xs tabular-nums" style={{ color: "hsl(var(--muted-foreground))" }}>
-            <span className="text-center tracking-widest">{task.duration ? `≈${task.duration.replace(':', ' мин ').replace('s', '')} сек` : ''}</span>
-            <span className="mx-1">•</span>
-            {task.credits} cr
+          <p className="text-xs tabular-nums text-muted-foreground">
+            {task.status === "running" && (() => {
+              const remainingSec = Math.round(
+                TYPE_DURATION_MS[task.type] * (1 - task.progress / 100) / 1000
+              );
+              const label = remainingSec >= 60
+                ? `${Math.floor(remainingSec / 60)} мин ${remainingSec % 60} сек`
+                : `~${remainingSec} сек`;
+              return (
+                <>
+                  <span>{label}</span>
+                  <span className="mx-1 text-xs">•</span>
+                  <span>{task.credits} cr</span>
+                </>
+              );
+            })()}
+            {task.status === "queued" && (
+              <>
+                <span>позиция {queuePosition ?? '—'} в очереди</span>
+                <span className="mx-1 text-xs">•</span>
+                <span>{task.credits} cr</span>
+              </>
+            )}
+            {task.status === "done" && (() => {
+              const sec = task.startedAt && task.completedAt
+                ? Math.round((new Date(task.completedAt).getTime() - new Date(task.startedAt).getTime()) / 1000)
+                : null;
+              const label = sec !== null && sec >= 60
+                ? `${Math.floor(sec / 60)} мин ${sec % 60} сек`
+                : sec !== null ? `${sec} сек` : null;
+              return (
+                <>
+                  <span>{label ? `готово за ${label}` : 'готово'}</span>
+                  <span className="mx-1 text-xs">•</span>
+                  <span>{task.credits} cr</span>
+                </>
+              );
+            })()}
+            {task.status === "failed" && (
+              <span>{task.error ?? 'неизвестная ошибка'}</span>
+            )}
+            {task.status === "canceled" && (
+              <span>отменено пользователем</span>
+            )}
           </p>
         </div>
 
         {/* Progress Bar */}
-        {statusInfo.showProgress && (
+        {STATUS_CONFIG[task.status].showProgress && (
           <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--secondary))" }}>
             <div
               className="h-full rounded-full transition-all duration-300"
@@ -106,7 +107,6 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
           </div>
         )}
       </div>
-
       {/* Actions */}
       <div className="flex items-center gap-1.5">
         {/* Status and Progress */}
@@ -126,27 +126,27 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
               task.status === "queued" && "bg-[#FFFFFF]/5",
               task.status === "canceled" && "bg-[#1A1514]",
             )}
-            style={{ color: statusInfo.color }}
+            style={{ color: STATUS_CONFIG[task.status].color }}
           >
-            {statusInfo.label}
+            {STATUS_CONFIG[task.status].label}
           </span>
 
         </div>
-          {task.status === "done" && (
-            <Button variant="ghost" size="sm" className="rounded-sm text-primary w-8">
-              <Download size={18} />
-            </Button>
-          )}
-          {(task.status === "failed" || task.status === "canceled") && (
-            <Button variant="ghost" size="sm" className="rounded-sm text-primary w-8" onClick={handleRetry}>
-              <RefreshCw size={18} />
-            </Button>
-          )}
-          {(task.status === "running" || task.status === "queued") && (
-            <Button variant="ghost" size="sm" className="rounded-sm text-primary w-8" onClick={handleCancel}>
-              <X size={18} />
-            </Button>
-          )}
+        {task.status === "done" && (
+          <Button variant="ghost" size="sm" className="rounded-sm text-primary w-8">
+            <Download size={18} />
+          </Button>
+        )}
+        {(task.status === "failed" || task.status === "canceled") && (
+          <Button variant="ghost" size="sm" className="rounded-sm text-primary w-8" onClick={handleRetry}>
+            <RefreshCw size={18} />
+          </Button>
+        )}
+        {(task.status === "running" || task.status === "queued") && (
+          <Button variant="ghost" size="sm" className="rounded-sm text-muted-foreground w-8" onClick={handleCancel}>
+            <X size={18} />
+          </Button>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

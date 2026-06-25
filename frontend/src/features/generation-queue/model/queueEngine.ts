@@ -1,4 +1,5 @@
 import type { Generation, GenType } from "@/entities/generation";
+import { SortType } from "./queueReducer";
 
 export type TaskStatus = "queued" | "running" | "done" | "failed" | "canceled";
 
@@ -7,6 +8,9 @@ export interface Task extends Generation {
   progress: number;
   error?: string;
   position?: number;
+  queuePosition?: number | null;
+  startedAt?: Date | null;
+  completedAt?: Date | null;
 }
 
 export type QueueAction =
@@ -21,7 +25,7 @@ export type QueueAction =
   | { type: "DELETE_TASK"; taskId: string }
   | { type: "CLEAR_COMPLETED" }
   | { type: "SET_FILTER"; filter: TaskStatus | "all" }
-  | { type: "SET_SORT"; sort: "newest" | "oldest" }
+  | { type: "SET_SORT"; sort: SortType }
   | { type: "SET_SEARCH"; search: string }
   | { type: "SET_LOADING"; loading: boolean }
   | { type: "SET_ERROR"; error: string };
@@ -29,7 +33,7 @@ export type QueueAction =
 export interface QueueState {
   tasks: Task[];
   filter: TaskStatus | "all";
-  sort: "newest" | "oldest";
+  sort: SortType;
   search: string;
   loading: boolean;
   error: string | null;
@@ -147,7 +151,8 @@ export class QueueEngine {
       if (!this.isRunning) return;
 
       const currentProgress = task.progress;
-      const newProgress = Math.min(currentProgress + progressStep, 100);
+      const newProgress = Math.min(Math.round(currentProgress + progressStep), 100);
+
 
       if (shouldFail() && newProgress < 100) {
         this.clearTimer(task.id);
@@ -193,7 +198,7 @@ export class QueueEngine {
     this.dispatch({ type: "SET_FILTER", filter });
   }
 
-  setSort(sort: "newest" | "oldest") {
+  setSort(sort: SortType) {
     this.dispatch({ type: "SET_SORT", sort });
   }
 

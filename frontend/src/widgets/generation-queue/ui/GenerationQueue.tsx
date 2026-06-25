@@ -7,39 +7,35 @@ import { useQueue } from "@/features/generation-queue/model/useQueue"
 import { getProcessedTasks, getCounters, getQueuePositions } from "@/features/generation-queue/model/selectors"
 import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
+import { useQueueContext } from "@/features/generation-queue/model/QueueProvider"
+import { LoadingState } from "@/features/generation-queue"
+import { ErrorState } from "@/features/generation-queue/ui/states/ErorrState"
+import { EmptyState } from "@/features/generation-queue/ui/states/EmptyState"
 
 const GenerationQueue = () => {
-  const { tasks, filter, sort, search, cancelTask, retryTask, deleteTask, clearCompleted } = useQueue()
   const [loading, setLoading] = useState(true)
-  const processedTasks = getProcessedTasks(tasks, filter, sort, search)
-  const counters = getCounters(tasks)
-  const queuePositions = getQueuePositions(tasks)
+
+  const context = useQueueContext()
+  const counters = getCounters(context.tasks)
+  const processedTasks = getProcessedTasks(
+    context.tasks,
+    context.filter,
+    context.sort,
+    context.search
+  )
+  const queuePositions = getQueuePositions(context.tasks)
+
+  const handleClearCompleted = () => {
+    context.clearCompleted()
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 600)
     return () => clearTimeout(timer)
   }, [])
 
-  const handleClearCompleted = () => {
-    clearCompleted()
-  }
-
-  if (loading) {
-    return (
-      <div className="max-w-[1440px] mx-auto px-4 md:px-40 md:pt-10 pt-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 bg-card border border-border rounded-[16px] animate-pulse" />
-          ))}
-        </div>
-        <div className="space-y-2 mt-6">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-20 bg-card border border-border rounded-xl animate-pulse" />
-          ))}
-        </div>
-      </div>
-    )
-  }
+  if (loading || context.loading) { return <LoadingState /> }
+  if (context.error) { return <ErrorState message={context.error} /> }
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 md:px-40 md:pt-10 pt-6">
@@ -52,56 +48,70 @@ const GenerationQueue = () => {
             Все ваши задачи в реальном времени
           </p>
         </div>
-        <Button variant="outline" onClick={handleClearCompleted}>Очистить готовые</Button>
+        {counters.done > 0 && (
+          <Button variant="outline" onClick={handleClearCompleted}>Очистить готовые</Button>
+        )}
       </div>
       <QueueStats counters={counters} />
-      <QueueToolbar />
-      <div className="space-y-2 mt-6">
-        <AnimatePresence>
-          {processedTasks.map((task) => (
-            <motion.div
-              key={task.id}
-              layout
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25, ease: "easeInOut" }}
-              className="hidden md:block overflow-hidden"
-            >
-              <TaskRow
-                task={task}
-                queuePosition={queuePositions.get(task.id)}
-                onCancel={() => cancelTask(task.id)}
-                onRetry={() => retryTask(task.id)}
-                onDownload={() => console.log('Download', task.id)}
-                onDelete={() => deleteTask(task.id)}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-        <AnimatePresence>
-          {processedTasks.map((task) => (
-            <motion.div
-              key={task.id}
-              layout
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25, ease: "easeInOut" }}
-              className="md:hidden overflow-hidden"
-            >
-              <TaskCard
-                task={task}
-                queuePosition={queuePositions.get(task.id)}
-                onCancel={() => cancelTask(task.id)}
-                onRetry={() => retryTask(task.id)}
-                onDownload={() => console.log('Download', task.id)}
-                onDelete={() => deleteTask(task.id)}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+      <QueueToolbar
+        filter={context.filter}
+        sort={context.sort}
+        search={context.search}
+        onFilterChange={context.setFilter}
+        onSortChange={context.setSort}
+        onSearchChange={context.setSearch}
+      />
+
+      {processedTasks.length === 0 ? (
+        <EmptyState message={context.search ? "Ничего не найдено" : "Нет задач"} />
+      ) : (
+        <div className="space-y-2.5 mt-5 md:mt-6">
+          <AnimatePresence>
+            {processedTasks.map((task) => (
+              <motion.div
+                key={task.id}
+                layout
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25, ease: "easeInOut" }}
+                className="hidden md:block overflow-hidden"
+              >
+                <TaskRow
+                  task={task}
+                  queuePosition={queuePositions.get(task.id)}
+                  onCancel={() => context.cancelTask(task.id)}
+                  onRetry={() => context.retryTask(task.id)}
+                  onDownload={() => console.log('Download', task.id)}
+                  onDelete={() => context.deleteTask(task.id)}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+          <AnimatePresence>
+            {processedTasks.map((task) => (
+              <motion.div
+                key={task.id}
+                layout
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25, ease: "easeInOut" }}
+                className="md:hidden overflow-hidden"
+              >
+                <TaskCard
+                  task={task}
+                  queuePosition={queuePositions.get(task.id)}
+                  onCancel={() => context.cancelTask(task.id)}
+                  onRetry={() => context.retryTask(task.id)}
+                  onDownload={() => console.log('Download', task.id)}
+                  onDelete={() => context.deleteTask(task.id)}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
     </div>
   )
 }

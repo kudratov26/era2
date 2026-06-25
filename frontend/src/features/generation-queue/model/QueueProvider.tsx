@@ -1,20 +1,50 @@
 import { createContext, useContext, useReducer, useEffect, useRef, ReactNode } from "react";
-import { MOCK_GENERATIONS } from "@/entities/generation";
 import type { Task, TaskStatus, QueueState } from "./queueEngine";
-import { queueReducer } from "./queueReducer";
+import { queueReducer, SortType } from "./queueReducer";
 import { QueueEngine } from "./queueEngine";
+import { QUEUE_SEED_TASKS } from "@/entities/generation/model/queue-seed";
 
+// Types
 interface QueueContextType extends QueueState {
   addTask: (task: Task) => void;
   cancelTask: (id: string) => void;
   retryTask: (id: string) => void;
   deleteTask: (id: string) => void;
   setFilter: (filter: TaskStatus | "all") => void;
-  setSort: (sort: "newest" | "oldest") => void;
+  setSort: (sort: SortType) => void;
   setSearch: (search: string) => void;
   clearCompleted: () => void;
 }
 
+const STORAGE_KEY = "era2-queue-state";
+
+function loadFromStorage(): Task[] | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Task[];
+
+    return parsed.map((task) => ({
+      ...task,
+      createdAt: new Date(task.createdAt),
+      status: task.status === "running" ? "queued" : task.status,
+      progress: task.status === "running" ? 0 : task.progress,
+    }));
+  } catch {
+    return null;
+  }
+}
+
+function saveToStorage(tasks: Task[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  } catch {
+    // Ignore errors
+  }
+}
+
+// Context
 const QueueContext = createContext<QueueContextType | undefined>(undefined);
 
 const INITIAL_STATE: QueueState = {
@@ -26,57 +56,14 @@ const INITIAL_STATE: QueueState = {
   error: null,
 };
 
-function createSeedTasks(): Task[] {
-  const now = Date.now();
-  const minutesAgo = (m: number) => new Date(now - m * 60_000);
-  
-  return MOCK_GENERATIONS.map((gen, index) => {
-    let status: TaskStatus = "queued";
-    let progress = 0;
-    
-    if (index === 0) {
-      status = "running";
-      progress = 45;
-    } else if (index === 1) {
-      status = "running";
-      progress = 72;
-    } else if (index === 2) {
-      status = "queued";
-    } else if (index === 3) {
-      status = "queued";
-    } else if (index === 4) {
-      status = "done";
-      progress = 100;
-    } else if (index === 5) {
-      status = "done";
-      progress = 100;
-    } else if (index === 6) {
-      status = "failed";
-      progress = 35;
-    } else {
-      status = "queued";
-    }
-    
-    return {
-      ...gen,
-      status,
-      progress,
-      error: status === "failed" ? "Модель временно недоступна" : undefined,
-    };
-  });
-}
-
-interface QueueProviderProps {
-  children: ReactNode;
-}
-
-export function QueueProvider({ children }: QueueProviderProps) {
+// Provider
+export function QueueProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(queueReducer, INITIAL_STATE);
   const engineRef = useRef<QueueEngine | null>(null);
 
   useEffect(() => {
-    const seedTasks = createSeedTasks();
-    dispatch({ type: "SET_TASK", tasks: seedTasks });
+    const tasks = loadFromStorage() ?? QUEUE_SEED_TASKS;
+    dispatch({ type: "SET_TASK", tasks });
   }, []);
 
   useEffect(() => {
@@ -89,42 +76,23 @@ export function QueueProvider({ children }: QueueProviderProps) {
   }, []);
 
   useEffect(() => {
-    if (engineRef.current) {
-      engineRef.current.processQueueOnStateChange(state);
-    }
+    engineRef.current?.processQueueOnStateChange(state);
   }, [state]);
 
-  const cancelTask = (taskId: string) => {
-    engineRef.current?.cancelTask(taskId);
-  };
+  useEffect(() => {
+    if (state.tasks.length > 0) {
+      saveToStorage(state.tasks);
+    }
+  }, [state.tasks]);
 
-  const retryTask = (taskId: string) => {
-    engineRef.current?.retryTask(taskId);
-  };
-
-  const deleteTask = (taskId: string) => {
-    engineRef.current?.deleteTask(taskId);
-  };
-
-  const setFilter = (filter: TaskStatus | "all") => {
-    engineRef.current?.setFilter(filter);
-  };
-
-  const setSort = (sort: "newest" | "oldest") => {
-    engineRef.current?.setSort(sort);
-  };
-
-  const setSearch = (search: string) => {
-    engineRef.current?.setSearch(search);
-  };
-
-  const clearCompleted = () => {
-    engineRef.current?.clearCompleted();
-  };
-
-  const addTask = (task: Task) => {
-    engineRef.current?.addTask(task);
-  };
+  const addTask      = (task: Task)            => engineRef.current?.addTask(task);
+  const cancelTask   = (id: string)            => engineRef.current?.cancelTask(id);
+  const retryTask    = (id: string)            => engineRef.current?.retryTask(id);
+  const deleteTask   = (id: string)            => engineRef.current?.deleteTask(id);
+  const clearCompleted = ()                    => engineRef.current?.clearCompleted();
+  const setFilter    = (f: TaskStatus | "all") => engineRef.current?.setFilter(f);
+  const setSort      = (s: SortType)           => engineRef.current?.setSort(s);
+  const setSearch    = (s: string)             => engineRef.current?.setSearch(s);
 
   const value: QueueContextType = {
     ...state,

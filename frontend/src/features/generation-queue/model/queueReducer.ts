@@ -15,15 +15,9 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
       return {
         ...state,
         tasks: state.tasks.map((task) =>
-          task.id === action.taskId ? { ...task, status: "running" as const, progress: 0 } : task
-        ),
-      };
-
-    case "UPDATE_PROGRESS":
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId ? { ...task, progress: action.progress } : task
+          task.id === action.taskId
+            ? { ...task, status: "running", progress: 0, startedAt: new Date() }
+            : task
         ),
       };
 
@@ -31,7 +25,17 @@ export function queueReducer(state: QueueState, action: QueueAction): QueueState
       return {
         ...state,
         tasks: state.tasks.map((task) =>
-          task.id === action.taskId ? { ...task, status: "done" as const, progress: 100 } : task
+          task.id === action.taskId
+            ? { ...task, status: "done", progress: 100, completedAt: new Date() }
+            : task
+        ),
+      };
+
+    case "UPDATE_PROGRESS":
+      return {
+        ...state,
+        tasks: state.tasks.map((task) =>
+          task.id === action.taskId ? { ...task, progress: Math.round(action.progress) } : task
         ),
       };
 
