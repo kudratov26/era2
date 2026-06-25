@@ -3,6 +3,8 @@ import { Camera, Palette, Sparkles, Image as ImageIcon, Zap, Paintbrush, Chevron
 import { motion, AnimatePresence } from "framer-motion";
 import { ModelGlyph } from "@/shared/ui/era/ModelGlyph";
 import { cn } from "@/shared/lib/utils";
+import { useQueue } from "@/features/generation-queue/model/useQueue";
+import type { Task } from "@/features/generation-queue/model/queueEngine";
 
 import { PromptBlock } from "@/components/workspace/ImagePromptBlock";
 
@@ -131,6 +133,7 @@ const DesignPage = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const feedEndRef = useRef<HTMLDivElement>(null);
   const inputAreaRef = useRef<HTMLDivElement>(null);
+  const { addTask } = useQueue();
   
   const [capsuleOpen, setCapsuleOpen] = useState(false);
 
@@ -171,6 +174,22 @@ const DesignPage = () => {
     const [w, h] = ASPECT_TO_DIM[aspectRatio] || [1024, 1024];
     const imgs = Array.from({ length: Math.max(1, quantity) }, () => ({ width: w, height: h }));
     setIsGenerating(true);
+
+    // Add task to queue
+    const newTask: Task = {
+      id: Date.now().toString(),
+      type: "image",
+      providerId: selectedProviderId,
+      modelName: subModel?.name || "Image",
+      credits: subModel?.credits || 30,
+      prompt: text,
+      createdAt: new Date(),
+      status: "queued",
+      progress: 0,
+      aspect: aspectRatio as "1:1" | "16:9" | "9:16" | "4:3",
+    };
+    addTask(newTask);
+
     setTimeout(() => {
       setGenerations((prev) => [...prev, {
         id: Date.now().toString(),

@@ -18,6 +18,7 @@ import AudioGenerationPage from "@/pages/AudioGenerationPage";
 import NanoBananaPage from "@/pages/NanoBananaPage";
 import ToolPage from "@/pages/ToolPage";
 import NotFound from "@/pages/NotFound";
+import QueuePage from "@/pages/QueuePage";
 
 const routes: Record<string, React.ComponentType> = {
   "/": Index,
@@ -31,6 +32,7 @@ const routes: Record<string, React.ComponentType> = {
   "/history": HistoryPage,
   "/pricing": PricingPage,
   "/auth": AuthPage,
+  "/queue": QueuePage,
   "/tools/text-generation": TextGenerationPage,
   "/tools/image-generation": ImageGenerationPage,
   "/tools/video-generation": VideoGenerationPage,

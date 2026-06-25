@@ -1,4 +1,5 @@
 export type GenType = "text" | "image" | "video" | "audio";
+export type GenStatus = "queued" | "running" | "done" | "failed" | "canceled";
 
 export interface Generation {
   id: string;

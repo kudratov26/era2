@@ -6,6 +6,8 @@ import { ModelIcon } from "@/features/model-picker";
 import { ModelGlyph } from "@/shared/ui/era/ModelGlyph";
 import { cn } from "@/shared/lib/utils";
 import { useTheme } from "@/features/theme-switcher";
+import { useQueue } from "@/features/generation-queue/model/useQueue";
+import type { Task } from "@/features/generation-queue/model/queueEngine";
 
 import { ModelCarousel, type CarouselModel } from "@/components/workspace/ModelCarousel";
 import { WorkspaceTabs } from "@/components/workspace/WorkspaceTabs";
@@ -99,6 +101,7 @@ const TextPage = () => {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const modelTriggerRef = useRef<HTMLButtonElement>(null);
+  const { addTask } = useQueue();
 
   const provider = textProviders.find((p) => p.id === providerId) || textProviders[0];
   const subModel = provider.subModels.find((s) => s.id === subModelId) || provider.subModels[0];
@@ -135,6 +138,21 @@ const TextPage = () => {
     sessionStorage.removeItem("era2_draft_text");
     if (textareaRef.current) textareaRef.current.style.height = "auto";
     setIsGenerating(true);
+
+    // Add task to queue
+    const newTask: Task = {
+      id: Date.now().toString(),
+      type: "text",
+      providerId: provider.id,
+      modelName: subModel.name,
+      credits: subModel.credits,
+      prompt: text,
+      createdAt: new Date(),
+      status: "queued",
+      progress: 0,
+    };
+    addTask(newTask);
+
     setTimeout(() => {
       setMessages((prev) => [
         ...prev,

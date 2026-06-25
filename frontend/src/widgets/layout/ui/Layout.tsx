@@ -6,6 +6,7 @@ import { CommandPaletteProvider } from "@/features/command-palette";
 import { useAuth } from "@/features/auth";
 import { useTheme } from "@/features/theme-switcher";
 import { cn } from "@/shared/lib/utils";
+import { StatusBar } from "@/features/generation-queue/ui/StatusBar";
 
 const sidebarPages = ["/text", "/design", "/video", "/audio", "/agents", "/toolkit", "/history", "/pricing", "/create"];
 const workspacePages = ["/text", "/design", "/video", "/audio", "/create"];
@@ -59,6 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </main>
 
         <CommandPalette />
+        <StatusBar />
 
         <div
           aria-hidden="true"

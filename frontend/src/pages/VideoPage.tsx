@@ -6,6 +6,8 @@ import { ModelGlyph } from "@/shared/ui/era/ModelGlyph";
 import { cn } from "@/shared/lib/utils";
 import { AttachmentButton } from "@/shared/ui/era";
 import { InlinePillDropdown } from "@/features/model-picker";
+import { useQueue } from "@/features/generation-queue/model/useQueue";
+import type { Task } from "@/features/generation-queue/model/queueEngine";
 
 import { PromptSuggestions } from "@/components/workspace/PromptSuggestions";
 import { ModelCarousel } from "@/components/workspace/ModelCarousel";
@@ -107,6 +109,7 @@ const VideoPage = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const feedEndRef = useRef<HTMLDivElement>(null);
   const inputAreaRef = useRef<HTMLDivElement>(null);
+  const { addTask } = useQueue();
   
   const [capsuleOpen, setCapsuleOpen] = useState(false);
 
@@ -144,6 +147,23 @@ const VideoPage = () => {
     const text = prompt.trim();
     if (!text || isGenerating) return;
     setIsGenerating(true);
+
+    // Add task to queue
+    const newTask: Task = {
+      id: Date.now().toString(),
+      type: "video",
+      providerId: selectedProviderId,
+      modelName: subModel?.name || "Video",
+      credits: credits,
+      prompt: text,
+      createdAt: new Date(),
+      status: "queued",
+      progress: 0,
+      aspect: aspectRatio as "1:1" | "16:9" | "9:16" | "4:3",
+      duration,
+    };
+    addTask(newTask);
+
     setTimeout(() => {
       setGenerations((prev) => [...prev, {
         id: Date.now().toString(),

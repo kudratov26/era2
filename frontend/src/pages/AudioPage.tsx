@@ -9,6 +9,8 @@ import { MediaChatFeed, type MediaGeneration } from "@/components/workspace/Medi
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { WorkspaceTabs } from "@/components/workspace/WorkspaceTabs";
 import { GenerationLoader } from "@/features/generation";
+import { useQueue } from "@/features/generation-queue/model/useQueue";
+import type { Task } from "@/features/generation-queue/model/queueEngine";
 
 /* ─── Voice data ─── */
 const voices = [
@@ -124,6 +126,7 @@ const AudioPage = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const feedEndRef = useRef<HTMLDivElement>(null);
   const inputAreaRef = useRef<HTMLDivElement>(null);
+  const { addTask } = useQueue();
   
   const [capsuleOpen, setCapsuleOpen] = useState(false);
 
@@ -167,6 +170,22 @@ const AudioPage = () => {
     const text = prompt.trim();
     if (!text || isGenerating) return;
     setIsGenerating(true);
+
+    // Add task to queue
+    const newTask: Task = {
+      id: Date.now().toString(),
+      type: "audio",
+      providerId: selectedModel,
+      modelName: currentSubName,
+      credits: isEL ? 60 : 30,
+      prompt: text,
+      createdAt: new Date(),
+      status: "queued",
+      progress: 0,
+      duration: isEL ? "0:18" : sunoDuration === "До 1 минуты" ? "0:58" : sunoDuration === "До 2 минут" ? "1:54" : "3:42",
+    };
+    addTask(newTask);
+
     setTimeout(() => {
       setGenerations((prev) => [...prev, {
         id: Date.now().toString(),
