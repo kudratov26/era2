@@ -1,6 +1,5 @@
+import { memo } from "react";
 import { X, MoreHorizontal, Download, RefreshCw, ExternalLink } from "lucide-react";
-import { useQueue } from "../model/useQueue";
-import { ModelGlyph } from "@/shared/ui/era/ModelGlyph";
 import { cn } from "@/shared/lib/utils";
 import type { Task } from "@/entities/generation-task";
 import { Button } from "@/shared/ui/button";
@@ -22,17 +21,9 @@ interface TaskRowProps {
   onDelete?: () => void;
 }
 
-export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, onDelete }: TaskRowProps) {
-  const { cancelTask: contextCancel, retryTask: contextRetry, deleteTask: contextDelete } = useQueue();
-
-  const handleCancel = onCancel || (() => contextCancel(task.id));
-  const handleRetry = onRetry || (() => contextRetry(task.id));
-  const handleDelete = onDelete || (() => contextDelete(task.id));
-  const handleDownload = onDownload || (() => console.log('Download', task.id));
-
+const TaskRow = memo(function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, onDelete }: TaskRowProps) {
   return (
     <div className={`flex items-center gap-4 px-4 py-[14px] rounded-[16px] bg-card border transition-colors hover:bg-[rgba(255,255,255,0.02)] ${task.status === "running" ? "border-primary/35" : "border-border"}`}>
-      {/* Icon */}
       <div className="w-[56px] h-[56px] rounded-[12px] flex items-center justify-center bg-[linear-gradient(120deg,#3B1A0A_0%,#1A1614_100%)] text-[20px] text-[#FF7A3D]">
         {typeIcons[task.type]}
       </div>
@@ -94,7 +85,6 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
       </div>
       {/* Actions */}
       <div className="flex items-center gap-1.5">
-        {/* Status and Progress */}
         <div className="flex items-center gap-3">
           {task.status === "running" && (
             <span className="text-[13px] font-mono tabular-nums text-[#FF7A3D]">
@@ -123,12 +113,12 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
           </Button>
         )}
         {(task.status === "failed" || task.status === "canceled") && (
-          <Button variant="ghost" size="sm" className="rounded-sm text-primary w-8" onClick={handleRetry}>
+          <Button variant="ghost" size="sm" className="rounded-sm text-primary w-8" onClick={onRetry}>
             <RefreshCw size={18} />
           </Button>
         )}
         {(task.status === "running" || task.status === "queued") && (
-          <Button variant="ghost" size="sm" className="rounded-sm text-muted-foreground w-8" onClick={handleCancel}>
+          <Button variant="ghost" size="sm" className="rounded-sm text-muted-foreground w-8" onClick={onCancel}>
             <X size={18} />
           </Button>
         )}
@@ -141,7 +131,7 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {task.status === "done" && (
-              <DropdownMenuItem onClick={handleDownload}>
+              <DropdownMenuItem onClick={onDownload}>
                 <Download size={16} className="mr-2" />
                 Скачать
               </DropdownMenuItem>
@@ -150,7 +140,7 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
               <ExternalLink size={16} className="mr-2" />
               Перейти
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+            <DropdownMenuItem onClick={onDelete} className="text-destructive">
               <X size={16} className="mr-2" />
               Удалить
             </DropdownMenuItem>
@@ -159,6 +149,6 @@ export function TaskRow({ task, queuePosition, onCancel, onRetry, onDownload, on
       </div>
     </div>
   );
-}
+});
 
 export default TaskRow;

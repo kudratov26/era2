@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { X, MoreHorizontal, Download, RefreshCw, ExternalLink } from "lucide-react";
 import { useQueue } from "../model/useQueue";
 import { cn } from "@/shared/lib/utils";
@@ -22,7 +23,7 @@ interface TaskCardProps {
   onDelete?: () => void;
 }
 
-export function TaskCard({
+const TaskCard = memo(function TaskCard({
   task,
   queuePosition,
   onCancel,
@@ -174,6 +175,6 @@ export function TaskCard({
       </div>
     </div>
   );
-}
+});
 
 export default TaskCard;

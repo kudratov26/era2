@@ -14,6 +14,7 @@ import { EmptyState } from "@/features/generation-queue/ui/states/EmptyState"
 
 const GenerationQueue = () => {
   const [loading, setLoading] = useState(true)
+  const [showClearConfirm, setShowClearConfirm] = useState(false)
 
   const context = useQueueContext()
   const counters = getCounters(context.tasks)
@@ -26,7 +27,12 @@ const GenerationQueue = () => {
   const queuePositions = getQueuePositions(context.tasks)
 
   const handleClearCompleted = () => {
+    setShowClearConfirm(true)
+  }
+
+  const confirmClearCompleted = () => {
     context.clearCompleted()
+    setShowClearConfirm(false)
   }
 
   useEffect(() => {
@@ -38,7 +44,7 @@ const GenerationQueue = () => {
   if (context.error) { return <ErrorState message={context.error} /> }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 md:px-40 md:pt-10 pt-6">
+    <div className="max-w-[1440px] mx-auto px-4 md:px-40 md:pt-10 pt-6 pb-12 md:pb-20">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-[24px] mb-1 md:text-[30px] font-bold tracking-tight text-balance">
@@ -110,6 +116,32 @@ const GenerationQueue = () => {
               </motion.div>
             ))}
           </AnimatePresence>
+        </div>
+      )}
+
+      {/* Confirmation Dialog */}
+      {showClearConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-card border border-border rounded-[16px] p-6 max-w-md w-full mx-4 shadow-xl">
+            <h3 className="text-lg font-semibold mb-2">Очистить готовые задачи?</h3>
+            <p className="text-sm text-muted-foreground mb-6">
+              Это действие удалит все завершенные задачи ({counters.done} шт.). Это действие нельзя отменить.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setShowClearConfirm(false)}
+              >
+                Отмена
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={confirmClearCompleted}
+              >
+                Очистить
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

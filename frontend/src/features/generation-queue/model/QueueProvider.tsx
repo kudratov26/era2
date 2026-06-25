@@ -1,4 +1,4 @@
-import { createContext, useContext, useReducer, useEffect, useRef, ReactNode } from "react";
+import { createContext, useContext, useReducer, useEffect, useRef, ReactNode, useCallback } from "react";
 import type { Task, TaskStatus, QueueState } from "./queueEngine";
 import { queueReducer, SortType } from "./queueReducer";
 import { QueueEngine } from "./queueEngine";
@@ -81,11 +81,25 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     engineRef.current?.processQueueOnStateChange(state);
   }, [state.tasks]);
 
+  // Debounced localStorage save to avoid performance issues with many tasks
+  const saveToStorageDebounced = useCallback(
+    (() => {
+      let timeoutId: NodeJS.Timeout;
+      return (tasks: Task[]) => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          saveToStorage(tasks);
+        }, 1000); // Save after 1 second of no changes
+      };
+    })(),
+    []
+  );
+
   useEffect(() => {
     if (state.tasks.length > 0) {
-      saveToStorage(state.tasks);
+      saveToStorageDebounced(state.tasks);
     }
-  }, [state.tasks]);
+  }, [state.tasks, saveToStorageDebounced]);
 
   const addTask      = (task: Task)            => engineRef.current?.addTask(task);
   const cancelTask   = (id: string)            => engineRef.current?.cancelTask(id);

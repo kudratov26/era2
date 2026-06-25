@@ -132,7 +132,7 @@ export const StatusBar: React.FC = () => {
         onClick={handleClick}
         className={cn(
           "py-2.5 pl-3 pr-3.5 mx-3 fixed z-50 bg-[#1A1614] border border-[#E85420]/40 shadow-xl cursor-pointer",
-          "md:hidden", mobileBottomClass, "left-0 right-0 w-auto rounded-t-[18px]"
+          "md:hidden", mobileBottomClass, "left-0 right-0 w-auto rounded-[18px]"
         )}
       >
         <div className="flex items-center justify-between">
